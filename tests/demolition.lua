@@ -303,4 +303,18 @@ player.vehicle = spawn{type = "car", name = "car", position = {x = 0, y = 0}, fo
 cycle()
 assert(s.record.mode == nil and #prints == 4, "the hotkey does nothing outside a train")
 
+-- With a modded rail item every straight rail still has entity type straight-rail, while
+-- only its name changes. Demolition must use that type to tell rails from trackside
+-- furniture, or a parallel vanilla line inside the corridor is torn up too.
+settings.startup[shared.rail_item_setting].value = "hl-rail"
+prototypes.item["hl-rail"] = {place_result = {name = "hl-straight-rail", type = "straight-rail"}}
+s = setup()
+local own_modded = rail(s, 0, 12, {name = "hl-straight-rail", products = {{type = "item", name = "hl-rail", amount = 1}}})
+local parallel_vanilla = rail(s, 3, 12)
+s.record.mode = "bulldozer"
+tick()
+assert(not own_modded.valid, "the consist's own modded rail is demolished")
+assert(parallel_vanilla.valid, "a parallel vanilla line is not trackside furniture")
+assert(s.items["hl-rail"] == 1, "the modded rail item came aboard")
+
 print("PASS: bulldozer behind removal with cargo and protections, cargo-full throttle, maintenance ahead removal and relaid marks, mode cycling")

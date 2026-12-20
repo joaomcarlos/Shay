@@ -620,8 +620,8 @@ local demolish = function(record, tick, direction)
   local cargo_full = false
   for _, entity in pairs(loco.surface.find_entities_filtered{area = {left_top, right_bottom}, type = demolish_scan}) do
     local reach, lateral = project(entity.position)
-    local on_line = entity.type == rail_entity and math.abs(lateral) < 1
-    local trackside = entity.type ~= rail_entity and math.abs(lateral) <= demolish_corridor
+    local on_line = entity.type == rail_type and math.abs(lateral) < 1
+    local trackside = entity.type ~= rail_type and math.abs(lateral) <= demolish_corridor
     if reach >= near and reach <= far and (on_line or trackside)
       and can_demolish(record, entity, protected) and not record.relaid[entity.unit_number] then
       if can_store(train, entity.prototype.mineable_properties.products) then
