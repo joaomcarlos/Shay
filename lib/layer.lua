@@ -196,6 +196,24 @@ local track =
 
 local script_data
 
+local warning_throttles =
+{
+  "next_warn",
+  "next_fill_warn",
+  "next_demolish_warn",
+  "next_cliff_warn",
+  "next_pave_warn",
+  "next_trackside_warn"
+}
+
+-- These throttles arrived after saves had locomotive records. storage is read-only
+-- during on_load, so old records are completed before their first update instead.
+local migrate_record = function(record)
+  for _, field in ipairs(warning_throttles) do
+    if record[field] == nil then record[field] = 0 end
+  end
+end
+
 -- +1 when positive train speed carries this loco nose-first. Fixed by how the
 -- loco sits in the consist, so it's cached per record and refreshed on train_created.
 local heading = function(loco)
@@ -211,7 +229,9 @@ local triggers = {}
 
 local add = function(loco, player_index)
   if script_data.locos[loco.unit_number] then return end
-  script_data.locos[loco.unit_number] = {entity = loco, player_index = player_index, cruise = false, next_warn = 0, next_fill_warn = 0, next_demolish_warn = 0, next_cliff_warn = 0, next_pave_warn = 0, next_trackside_warn = 0, relaid = {}, trackside = {}, heading = heading(loco)}
+  local record = {entity = loco, player_index = player_index, cruise = false, relaid = {}, trackside = {}, heading = heading(loco)}
+  migrate_record(record)
+  script_data.locos[loco.unit_number] = record
   script_data.registrations[script.register_on_object_destroyed(loco)] = loco.unit_number
 end
 
@@ -1155,7 +1175,10 @@ local on_tick = function(event)
   -- Saves without a trigger list acquire it here, never during read-only on_load.
   if not script_data.triggers then script_data.triggers = triggers end
   for _, record in pairs(script_data.locos) do
-    if record.entity.valid then update(record, event.tick) end
+    if record.entity.valid then
+      migrate_record(record)
+      update(record, event.tick)
+    end
   end
 end
 

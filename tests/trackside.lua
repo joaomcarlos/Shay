@@ -149,6 +149,8 @@ local function near(actual, expected)
   assert(math.abs(actual - expected) < 1e-9, tostring(actual) .. " ~= " .. tostring(expected))
 end
 
+local warning_throttle_fields = {"next_warn", "next_fill_warn", "next_demolish_warn", "next_cliff_warn", "next_pave_warn", "next_trackside_warn"}
+
 -- Stocked consist: signals on the right every 16 tiles, poles on the left every 8.
 stock = {rail = 200, landfill = 50, ["rail-signal"] = 50, ["medium-electric-pole"] = 50}
 reset()
@@ -179,6 +181,19 @@ assert(warned("shay-message.no-supply-station"), "no station warning while auto-
 stock["rail-signal"] = 50
 run(1)
 assert(#placements("rail-signal") == 1, "signal laying resumes at the next rail once restocked")
+
+-- Saves written before the warning throttles existed still migrate instead of crashing.
+stock["rail-signal"] = 0
+reset()
+local old_record = storage.layer.locos[1]
+for _, field in ipairs(warning_throttle_fields) do
+  old_record[field] = nil
+end
+run(1)
+assert(warned("shay-message.out-of-trackside"), "an old record warns instead of crashing on its first shortage")
+for _, field in ipairs(warning_throttle_fields) do
+  assert(type(old_record[field]) == "number", field .. " was not migrated")
+end
 
 -- A player pole in the build cell is never eaten: the spot is skipped, the chain retries.
 local own = blocker({x = -1.5, y = -5}, "medium-electric-pole", force)
